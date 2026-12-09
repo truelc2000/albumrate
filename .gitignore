@@ -1,0 +1,12 @@
+# old versions, screenshots and local tooling
+/site-*/
+/backup-*/
+/notes/
+/.claude/
+/.impeccable/
+# never commit keys
+config.js
+.env*
+# clutter
+.DS_Store
+site/_*

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=5d3b68d9-e03d-4e09-af75-6670dcbb8788
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Album Rankings · AlbumRate</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23a855f7'/%3E%3Cstop offset='.5' stop-color='%23e83fbf'/%3E%3Cstop offset='1' stop-color='%234c7dff'/%3E%3C/linearGradient%3E%3Ccircle cx='16' cy='16' r='16' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f4f3f7'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%230b0b0d'/%3E%3C/svg%3E">
+<link href="theme.css?v=34" rel="stylesheet">
+<style>
+/* app layout only: tokens, header, buttons, cards and footer live in theme.css */
+main{max-width:880px;margin:0 auto;width:100%;padding:var(--space-8) var(--space-4) var(--space-16);display:flex;flex-direction:column;gap:var(--space-6)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--space-3);flex-wrap:wrap}
+.top>div{min-width:0;display:flex;flex-direction:column;gap:var(--space-2)}
+.top h1{overflow-wrap:anywhere}
+.formula{margin:0;padding:var(--space-3) var(--space-4);border:1px solid var(--line);border-left:3px solid var(--accent-2);border-radius:var(--radius-sm);background:var(--surface);color:var(--muted);font-size:13px}
+.formula a{white-space:nowrap}
+main:has(#guide:not([hidden])) .formula a{display:none}
+
+/* ranked list */
+#list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+#list li{display:grid;grid-template-columns:34px 88px minmax(0,1fr) auto;gap:var(--space-2) var(--space-4);padding:var(--space-5);border-top:1px solid var(--line)}
+#list li:first-child{border-top:0}
+.rank{font:800 24px/1.1 var(--font-display);color:var(--muted)}
+#list li:first-child .rank{color:var(--accent)}
+.name{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.name small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.score{font:800 28px/1.1 var(--font-display);font-variant-numeric:tabular-nums;text-align:right}
+.score small{font:400 12px var(--font-body);color:var(--muted)}
+.wide{grid-column:3/-1;min-width:0}
+.cover{width:88px;height:88px;border-radius:var(--radius-sm);object-fit:cover;background:var(--surface-2);grid-row:span 2}
+.cover.none{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);text-align:center}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-3);margin:var(--space-1) 0}
+.stat span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat b{font:800 20px/1.3 var(--font-display);font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-size:11px}
+.ticks{display:flex;gap:2px;height:8px;margin-top:2px}
+.ticks i{flex:1;min-width:0;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--f),var(--line) var(--f))}
+.row{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}
+.row button,#list details button{min-height:32px;padding:var(--space-1) var(--space-3);font-size:13px}
+/* outranks the shared button layer in theme.css; hover and focus keep the shared look */
+:root #list button[aria-pressed="true"]:not(:hover,:focus-visible){--face:color-mix(in srgb,var(--accent) 22%,var(--surface-2));color:color-mix(in srgb,var(--accent) 60%,var(--text))}
+details{font-size:13px}
+summary{cursor:pointer;color:var(--muted);overflow-wrap:anywhere;padding:var(--space-2) 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px var(--space-4);margin:var(--space-2) 0}
+dt{color:var(--muted)} dd{margin:0;overflow-wrap:anywhere}
+.badge{display:inline-block;margin-left:var(--space-2);padding:1px var(--space-2);border-radius:99px;background:var(--accent);color:var(--bg);font:600 11px/1.6 var(--font-body);letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;white-space:nowrap}
+#list li.noskips{box-shadow:inset 4px 0 0 var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+li.noskips .cover{outline:2px solid var(--accent)}
+.mini .thumb.noskips{outline:2px solid var(--accent)}
+
+/* forms and panels */
+form,.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--space-6)}
+form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4);align-content:start}
+form h2,.full{grid-column:1/-1}
+.panel{display:flex;flex-direction:column;gap:var(--space-3);align-items:flex-start}
+.panel label,.panel textarea,.panel details{width:100%}
+label,.field{display:flex;flex-direction:column;gap:var(--space-1);font-size:13px;font-weight:500;min-width:0}
+label.check{flex-direction:row;align-items:center;gap:var(--space-2)}
+input,textarea{font:15px var(--font-body);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px var(--space-3);width:100%;min-width:0}
+input:hover,textarea:hover{border-color:color-mix(in srgb,var(--muted) 55%,var(--line))}
+input[type="checkbox"]{width:18px;height:18px;flex:none;padding:0;accent-color:var(--accent)}
+input[type="file"]{font-size:13px;color:var(--muted)}
+input::file-selector-button{font:600 13px var(--font-body);color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:var(--space-1) var(--space-3);margin-right:var(--space-3);cursor:pointer}
+textarea{min-height:90px}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+.actions{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap}
+#preview{font:800 22px var(--font-display);color:var(--accent);font-variant-numeric:tabular-nums}
+.coverpick{display:flex;gap:var(--space-3);align-items:flex-end;flex-wrap:wrap}
+.coverpick img{width:72px;height:72px;object-fit:cover;border-radius:var(--radius-sm)}
+.coverpick label{flex:1 1 220px}
+#found{display:flex;gap:var(--space-2);flex-wrap:wrap}
+#found:empty{display:none}
+button.pick{padding:6px;width:96px;flex-direction:column;justify-content:flex-start;gap:var(--space-1);font-weight:400;font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+button.pick img{width:82px;height:82px;object-fit:cover;border-radius:6px}
+#form label{position:relative}
+.suggest{position:absolute;z-index:5;top:100%;left:0;right:0;margin-top:var(--space-1);background:var(--surface-2);border:1px solid var(--accent);border-radius:var(--radius-sm);max-height:260px;overflow-y:auto;font-weight:400}
+.suggest div{padding:var(--space-2) var(--space-3);cursor:pointer;font-size:14px;overflow-wrap:anywhere}
+.suggest div small{display:block;color:var(--muted);font-size:12px}
+.suggest div:hover,.suggest div[aria-selected="true"]{background:var(--line)}
+.hint{color:var(--muted);font-weight:400;font-size:12px;line-height:1.4}
+.streakrow{display:flex;gap:var(--space-3);align-items:center}
+.streakrow input[type="number"]{flex:1;min-width:0}
+.streakrow label.check{white-space:nowrap}
+#noSkipsStatus:empty{display:none}
+.panel>[role="status"]:empty,.actions>[role="status"]:empty{position:absolute}
+
+/* scoring guide */
+#guide{align-items:stretch}
+#guide dl{grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:0;margin:0}
+#guide dt,#guide dd{padding:var(--space-3) 0;border-top:1px solid var(--line)}
+#guide dt{color:var(--text);font-weight:600;padding-right:var(--space-4)}
+#guide dd{color:var(--muted)}
+#guide dt:last-of-type,#guide dt:last-of-type+dd{color:var(--accent)}
+
+/* home: everyone's lists. The scroll margin stops app.html#home jumping past the header on load. */
+#home{scroll-margin-top:100vh;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:var(--space-4)}
+a.listcard{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.listhead{display:flex;align-items:center;gap:var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--line)}
+.listhead>div{min-width:0}
+.listhead h2{font-size:19px;overflow-wrap:anywhere}
+.listhead small{color:var(--muted);font-size:12px}
+.avatar{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--accent-2);color:var(--bg);font:800 17px/1 var(--font-display);text-transform:uppercase}
+.avatar.alt{background:var(--accent)}
+.mini{display:grid;grid-template-columns:20px 44px minmax(0,1fr) auto;gap:var(--space-3);align-items:center}
+.mini .rank{font-size:15px}
+.mini .name{font-size:14px;line-height:1.35}
+.mini .muted{font-size:13px;overflow-wrap:anywhere}
+.mini .score{font-size:20px}
+.thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--surface-2)}
+.gap{color:var(--accent);font-weight:600;font-size:14px;margin:var(--space-1) 0}
+a.listcard .gap{margin-top:auto}
+
+/* comments */
+#comments{align-items:stretch}
+#commentList{display:flex;flex-direction:column;gap:var(--space-4)}
+.comment{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--line)}
+.comment .avatar{width:32px;height:32px;font-size:14px;grid-row:span 2}
+.comment p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.comment .who{display:flex;gap:var(--space-2);align-items:baseline;flex-wrap:wrap;overflow-wrap:anywhere;min-width:0}
+.comment small{color:var(--muted)}
+.comment button{margin-left:auto;min-height:28px;padding:2px 10px;font-size:12px}
+#comments textarea{min-height:76px;resize:vertical}
+#commentPost{align-self:flex-start}
+
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);padding:var(--space-5);width:min(380px,calc(100% - 32px))}
+dialog::backdrop{background:color-mix(in srgb,var(--black) 78%,transparent)}
+#storyStatus{margin-bottom:var(--space-3)}
+dialog img{display:block;width:100%;max-height:62vh;object-fit:contain;margin:var(--space-3) 0}
+
+@media (max-width:640px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){
+  main{padding-top:var(--space-6)}
+  #list li{grid-template-columns:24px 56px minmax(0,1fr) auto;padding:var(--space-4) var(--space-3);gap:var(--space-2)}
+  .cover{width:56px;height:56px;grid-row:auto}
+  .wide{grid-column:1/-1}
+  form,.panel{padding:var(--space-4)}
+  form{grid-template-columns:minmax(0,1fr)}
+  #guide dl{grid-template-columns:minmax(0,1fr)}
+  #guide dd{border-top:0;padding-top:0}
+}
+</style>
+<link href="scorelab.css?v=34" rel="stylesheet">
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>AlbumRate</a>
+  <nav class="site-nav" aria-label="Pages"><a href="app.html#home">Lists</a><a href="app.html#scoring">Scoring system</a><a class="btn btn-primary" href="app.html#me" id="navMe">Sign up / Sign in</a></nav>
+</div></header>
+<main>
+  <div class="top">
+    <div><p class="eyebrow">Friends' album lists</p><h1 id="title">Album Rankings</h1><p class="muted" id="count">Loading lists…</p></div>
+    <button type="button" id="story" hidden>Story image</button>
+  </div>
+  <p class="formula">Score = impact on life (10) + longest song streak (1 per song) + vibe consistency (10) + song consistency (10) + goosebumps (5), and +1 if it contains one of the artist's best songs. <a href="app.html#scoring">How scoring works</a></p>
+
+  <div id="home" hidden></div>
+
+  <form id="auth" hidden>
+    <label class="full">Your name (needed for a new account)<input id="joinName" maxlength="40" autocomplete="nickname"></label>
+    <label>Email<input id="email" type="email" required autocomplete="email"></label>
+    <label>Password (6+ characters)<input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+    <div class="actions full">
+      <button class="primary" type="submit" id="signup">Create account</button>
+      <button type="submit" id="signin">Sign in</button>
+      <span class="muted" id="authStatus" role="status"></span>
+    </div>
+  </form>
+
+  <form id="nameBox" class="panel" hidden>
+    <label>Your name<input id="myName" maxlength="40"></label>
+    <div class="actions"><button type="submit">Save name</button><button type="button" id="signOut">Sign out</button><span class="muted" id="nameStatus" role="status"></span></div>
+  </form>
+
+  <ol id="list" hidden></ol>
+  <section class="panel" id="guide" aria-labelledby="guideTitle" hidden>
+    <h2 id="guideTitle">How an album is scored</h2>
+    <p class="muted">Move the sliders to see how the total adds up.</p>
+    <div class="lab">
+      <div class="sliders" id="lab">
+        <label><span>Impact on life<small>0 to 10</small></span><output>9</output><input type="range" min="0" max="10" step="0.5" value="9"></label>
+        <label><span>Longest song streak<small>1 point per song</small></span><output>12</output><input type="range" min="0" max="30" step="1" value="12"></label>
+        <label><span>Vibe consistency<small>0 to 10</small></span><output>8</output><input type="range" min="0" max="10" step="0.5" value="8"></label>
+        <label><span>Song consistency<small>0 to 10</small></span><output>9</output><input type="range" min="0" max="10" step="0.5" value="9"></label>
+        <label><span>Goosebumps<small>0 to 5</small></span><output>4</output><input type="range" min="0" max="5" step="0.5" value="4"></label>
+        <label class="bonus"><input type="checkbox" checked><span>Has one of the artist's best songs (+1)</span></label>
+      </div>
+      <div class="dial" id="dial"><div><b id="sum">43</b><span>total</span></div></div>
+    </div>
+    <dl>
+      <dt>Impact on life (0–10)</dt><dd>How much the album has affected your life.</dd>
+      <dt>Longest song streak</dt><dd>The longest streak of songs the album has before you skip a song. If the album has no skips, just add the number of songs it has. Each song is 1 point. Tick No skips to fill in the whole track list and highlight the album.</dd>
+      <dt>Vibe consistency (0–10)</dt><dd>How consistent the vibe is from start to finish.</dd>
+      <dt>Song consistency (0–10)</dt><dd>How consistently good the songs are.</dd>
+      <dt>Goosebumps (0–5)</dt><dd>How much it gives you chills or makes you feel something.</dd>
+      <dt>Best songs (+1)</dt><dd>One bonus point if the album has one of the artist's best songs.</dd>
+      <dt>Total</dt><dd>All of the above added together.</dd>
+    </dl>
+  </section>
+  
+  <form id="form" autocomplete="off">
+    <h2 id="formTitle">Rate an album</h2>
+    <label>Album<input id="album" required maxlength="150" autocomplete="off"></label>
+    <label>Artist<input id="artist" required maxlength="100" autocomplete="off"></label>
+    <div class="actions full">
+      <button type="button" id="findBtn">Find cover</button>
+      <span class="muted" id="findStatus" role="status">The cover is looked up when you type the album and artist.</span>
+    </div>
+    <div id="found" class="full"></div>
+    <div class="coverpick full">
+      <img id="coverShow" alt="Chosen album cover" hidden>
+      <label>Or pick your own image<input id="coverFile" type="file" accept="image/*"></label>
+      <button type="button" id="coverRemove" hidden>Remove cover</button>
+    </div>
+    <label>Impact on life (0–10)<input id="impact" type="number" min="0" max="10" step="0.5" required></label>
+    <div class="field">
+      <label for="streak">Longest song streak (songs)</label>
+      <div class="streakrow"><input id="streak" type="number" min="0" max="100" step="1" required aria-describedby="streakHelp">
+        <label class="check"><input id="noSkips" type="checkbox">No skips</label></div>
+      <small class="hint" id="noSkipsStatus" role="status"></small>
+      <small class="hint" id="streakHelp">(The longest streak of songs the album has before you skip a song. If the album has no skips, just add the number of songs it has.)</small>
+    </div>
+    <label>Vibe consistency (0–10)<input id="vibe" type="number" min="0" max="10" step="0.5" required></label>
+    <label>Song consistency (0–10)<input id="song" type="number" min="0" max="10" step="0.5" required></label>
+    <label>Goosebumps / emotions (0–5)<input id="goose" type="number" min="0" max="5" step="0.5" required></label>
+    <label>Best song<input id="best" maxlength="150"></label>
+    <label>Worst song<input id="worst" maxlength="150"></label>
+    <label>Note (everyone can see it)<input id="note" maxlength="300"></label>
+    <label class="check full"><input id="classic" type="checkbox">It contains one of their best songs (+1)</label>
+    <div class="actions full">
+      <button class="primary" id="save" type="submit" disabled>Add to chart</button>
+      <button type="button" id="cancel" hidden>Cancel edit</button>
+      <span>Score: <strong id="preview">0</strong>/55</span>
+      <span class="muted" id="status" role="status"></span>
+    </div>
+  </form>
+
+  <section class="panel" id="tools" hidden>
+    <label>Import a list file from the old page<input id="importFile" type="file" accept=".json,application/json"></label>
+    <p class="muted" id="importStatus" role="status"></p>
+  </section>
+
+  <section class="panel" id="comments" aria-labelledby="commentsTitle" hidden>
+    <h2 id="commentsTitle">Comments</h2>
+    <div id="commentList"></div>
+    <textarea id="commentText" maxlength="500" aria-label="Write a comment" placeholder="Write a comment"></textarea>
+    <button class="primary" type="button" id="commentPost">Post comment</button>
+    <p class="muted" id="commentHint"><a href="app.html#me">Sign in</a> to leave a comment.</p>
+    <p class="muted" id="commentStatus" role="status"></p>
+  </section>
+</main>
+<footer class="site-footer"><div class="wrap">
+  <p><strong>AlbumRate</strong>Friends' album lists, scored the same way and open to comments.</p>
+  <nav aria-label="Footer"><a href="index.html">About</a><a href="app.html#home">Lists</a><a href="app.html#scoring">Scoring system</a></nav>
+</div></footer>
+<dialog id="dlg" aria-label="Instagram story image">
+  <strong>Your top 5 story</strong>
+  <img id="storyImg" alt="Top 5 albums, formatted for an Instagram story">
+  <p class="muted" id="storyStatus" role="status"></p>
+  <div class="actions">
+    <button class="primary" type="button" id="storySave" hidden>Save image</button>
+    <button type="button" id="storyClose">Close</button>
+  </div>
+</dialog>
+<!-- IMPORTANT (MERGE): fake sample data for local design work. NEVER ship this line. See ../CLAUDE.md, "Connect the real database". -->
+<script src="mock-supabase.js?v=34"></script>
+<script>
+let downloads={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}};
+const CATS=[["impact","Impact on life",10],["streak","Song streak",null],["vibe","Vibe consistency",10],["song","Song consistency",10],["goose","Goosebumps",5]];
+const TEXT=["album","artist","best","worst","note"];
+const $=id=>document.getElementById(id);
+const total=a=>CATS.reduce((s,[k])=>s+(Number(a[k])||0),0)+(a.classic?1:0);
+const ranked=()=>[...albums].sort((a,b)=>total(b)-total(a)||String(a.album).localeCompare(String(b.album)));
+const safeCover=c=>typeof c==="string"&&(/^data:image\/jpeg;base64,/.test(c)||/^covers\/[a-z0-9-]+\.jpg$/.test(c));
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+let albums=[],editing=null,cover="",onlyTop=false,storyBlob=null;
+const open=new Set();
+
+const SHORT={impact:"Impact",streak:"Streak",vibe:"Vibe",song:"Songs",goose:"Goosebumps"};
+/* one tick per point (or per song), part-filled for halves */
+function stat(a,[k,label,max]){
+  const v=Number(a[k])||0,box=el("div","stat");box.title=label;
+  const num=el("b",null,v);num.append(el("small",null,max?` /${max}`:" songs"));
+  const ticks=el("div","ticks");ticks.setAttribute("aria-hidden","true");
+  const n=max||Math.min(Math.max(10,Math.ceil(v)),30);
+  for(let i=0;i<n;i++){const t=el("i");t.style.setProperty("--f",`${Math.max(0,Math.min(1,v-i))*100}%`);ticks.append(t)}
+  box.append(el("span",null,SHORT[k]),num,ticks);return box;
+}
+
+function renderList(readOnly){
+  const sorted=ranked();
+  $("count").textContent=sorted.length?`${sorted.length} album${sorted.length>1?"s":""}, ranked best to worst`:readOnly?"No albums in this list.":"No albums yet. Rate your first one below.";
+  const list=$("list");list.hidden=!sorted.length;list.replaceChildren();
+  let rank=0,prev=null;
+  (onlyTop?sorted.slice(0,5):sorted).forEach((a,i)=>{
+    const t=total(a);if(t!==prev){rank=i+1;prev=t}
+    const li=el("li");
+    const name=el("div","name",a.album);
+    if(a.no_skips){li.classList.add("noskips");name.append(el("span","badge","No skips"))}
+    name.append(el("small",null,a.artist));
+    const score=el("div","score",t);score.append(el("small",null," /55"));
+    const card=el("div","stats wide");
+    CATS.forEach(c=>card.append(stat(a,c)));
+    let art;
+    if(safeCover(a.cover)){art=el("img","cover");art.src=a.cover;art.alt=`${a.album} cover`}
+    else art=el("div","cover none","No cover");
+    const star=el("button",null,a.classic?"★ Has one of their best songs +1":"☆ Has one of their best songs +1");star.type="button";
+    star.setAttribute("aria-pressed",String(!!a.classic));
+    star.onclick=async()=>{star.disabled=true;try{await col.doc(a.id).update({classic:!a.classic})}catch(e){star.disabled=false;star.textContent="Could not save. Try again"}};
+    const d=el("details","wide"),key=view+"/"+a.id;d.open=open.has(key);
+    d.addEventListener("toggle",()=>d.open?open.add(key):open.delete(key));
+    d.append(el("summary",null,a.best?`Best song: ${a.best}`:"Details"));
+    const dl=el("dl");
+    dl.append(el("dt",null,"Best song"),el("dd",null,a.best||"Not set"),el("dt",null,"Worst song"),el("dd",null,a.worst||"Not set"));
+    if(a.note&&!readOnly)dl.append(el("dt",null,"Note"),el("dd",null,a.note));
+    const row=el("div","row"),edit=el("button",null,"Edit"),del=el("button",null,"Delete");
+    edit.type=del.type="button";
+    edit.onclick=()=>startEdit(a);
+    del.onclick=async()=>{
+      if(del.dataset.armed!=="1"){del.dataset.armed="1";del.textContent="Click again to delete";return}
+      del.disabled=true;
+      try{await col.doc(a.id).delete();if(editing===a.id)reset()}
+      catch(e){del.disabled=false;del.textContent="Could not delete. Try again"}
+    };
+    d.append(dl);
+    row.className="row wide";
+    if(!readOnly){d.append(del);row.append(star,edit)}
+    else if(a.classic)row.append(el("span","gap","★ Has one of their best songs +1"));
+    li.append(el("div","rank",rank),art,name,score,card,row,d);list.append(li);
+  });
+}
+
+function preview(){$("preview").textContent=total({...Object.fromEntries(CATS.map(([k])=>[k,$(k).value])),classic:$("classic").checked})}
+function showCover(c){cover=safeCover(c)?c:"";$("coverShow").hidden=$("coverRemove").hidden=!cover;if(cover)$("coverShow").src=cover}
+function reset(){editing=null;$("form").reset();clearTracks();showCover("");clearFound();$("formTitle").textContent="Rate an album";$("save").textContent="Add to chart";$("cancel").hidden=true;preview();if(page()!=="me")$("form").hidden=true}
+function startEdit(a){
+  editing=a.id;[...TEXT,...CATS.map(c=>c[0])].forEach(k=>$(k).value=a[k]??"");
+  $("classic").checked=!!a.classic;$("noSkips").checked=!!a.no_skips;clearTracks();streakBefore=a.streak;$("coverFile").value="";clearFound();showCover(a.cover);
+  $("formTitle").textContent=`Edit ${a.album}`;$("save").textContent="Save changes";$("cancel").hidden=false;$("status").textContent="";preview();
+  $("form").hidden=false;$("form").scrollIntoView({behavior:"smooth"});
+}
+$("form").addEventListener("input",preview);
+$("cancel").onclick=reset;
+$("form").onsubmit=async e=>{
+  e.preventDefault();if(!col)return;
+  $("save").disabled=true;await lookup;await trackLookup;$("save").disabled=false;
+  const a={classic:$("classic").checked,no_skips:$("noSkips").checked,cover};
+  TEXT.forEach(k=>a[k]=$(k).value.trim());
+  CATS.forEach(([k])=>a[k]=Number($(k).value));
+  if(!a.album||!a.artist){$("status").textContent="Enter an album and an artist.";return}
+  const id=editing||"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  $("save").disabled=true;$("status").textContent="Saving…";
+  try{await col.doc(id).set(a);reset();$("status").textContent=`Saved ${a.album}.`}
+  catch(err){$("status").textContent="Could not save. Your entry is still in the form, so try again."}
+  $("save").disabled=false;
+};
+
+function loadImage(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+/* centre-crop to a square JPEG small enough to store with the rating */
+function square(img,size,q){
+  const c=el("canvas");c.width=c.height=size;const x=c.getContext("2d"),m=Math.min(img.width,img.height);
+  x.fillStyle="#fff";x.fillRect(0,0,size,size);
+  x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,size,size);
+  return c.toDataURL("image/jpeg",q);
+}
+$("coverFile").onchange=async()=>{
+  const f=$("coverFile").files[0];if(!f)return;
+  const url=URL.createObjectURL(f);
+  try{
+    const img=await loadImage(url);let data=square(img,400,.82);
+    if(data.length>90000)data=square(img,320,.7);
+    showCover(data);clearFound();$("status").textContent="";
+  }catch(e){$("status").textContent="That image could not be read. Try a JPG or PNG."}
+  URL.revokeObjectURL(url);
+};
+$("coverRemove").onclick=()=>{$("coverFile").value="";showCover("");clearFound()};
+
+async function coverImage(c){
+  if(!safeCover(c))return null;
+  try{
+    if(c.startsWith("data:"))return await loadImage(c);
+    const r=await fetch(c);if(!r.ok)return null;
+    return await createImageBitmap(await r.blob());
+  }catch(e){return null}
+}
+function wrap(x,text,max){
+  const lines=[""];
+  for(const word of String(text).split(/\s+/)){
+    const i=lines.length-1,next=lines[i]?lines[i]+" "+word:word;
+    if(x.measureText(next).width<=max||!lines[i])lines[i]=next;else lines.push(word);
+  }
+  const cut=lines.length>2;lines.length=Math.min(lines.length,2);
+  return lines.map((l,i)=>{
+    let more=cut&&i===1;
+    while(l&&x.measureText(l+(more?"…":"")).width>max){l=l.slice(0,-1);more=true}
+    return l+(more?"…":"");
+  });
+}
+/* 1080x1920, keeping clear of Instagram's own controls at the top and bottom */
+async function drawStory(){
+  const top=ranked().slice(0,5);
+  const D='"Bricolage Grotesque", system-ui, sans-serif',B='"IBM Plex Sans", system-ui, sans-serif';
+  try{await Promise.all([`800 60px ${D}`,`600 40px ${B}`,`400 32px ${B}`].map(f=>document.fonts.load(f)))}catch(e){}
+  const art=await Promise.all(top.map(a=>coverImage(a.cover)));
+  const c=el("canvas");c.width=1080;c.height=1920;const x=c.getContext("2d");
+  x.fillStyle="#1a1a1e";x.fillRect(0,0,1080,1920);
+  x.fillStyle="#f4f3f7";x.font=`800 84px ${D}`;x.textAlign="center";
+  const whose=view==="mine"?"MY":`${lists().find(l=>l.key===view).who.toUpperCase()}'S`;
+  x.fillText(`${whose} TOP ${top.length} ALBUM${top.length>1?"S":""}`,540,212,984);
+  top.forEach((a,i)=>{
+    const y=262+i*274;
+    x.fillStyle="#222228";x.fillRect(48,y,984,260);
+    x.textAlign="center";x.fillStyle=i===0?"#b388ff":"#aaa7b8";x.font=`800 56px ${D}`;x.fillText(i+1,96,y+96);
+    if(art[i]){
+      const m=Math.min(art[i].width,art[i].height);
+      x.drawImage(art[i],(art[i].width-m)/2,(art[i].height-m)/2,m,m,144,y+16,140,140);
+    }else{x.fillStyle="#383842";x.fillRect(144,y+16,140,140)}
+    x.textAlign="left";x.fillStyle="#f4f3f7";x.font=`600 36px ${B}`;
+    const lines=wrap(x,a.album,540);
+    const start=y+(lines.length>1?(a.classic?44:54):(a.classic?64:74));
+    lines.forEach((l,n)=>x.fillText(l,310,start+n*42));
+    x.fillStyle="#aaa7b8";x.font=`400 28px ${B}`;
+    x.fillText(wrap(x,a.artist+(a.no_skips?"  •  NO SKIPS":""),540)[0],310,start+lines.length*42);
+    if(a.no_skips){x.strokeStyle="#b388ff";x.lineWidth=6;x.strokeRect(141,y+13,146,146)}
+    if(a.classic){x.fillStyle="#b388ff";x.font=`600 22px ${B}`;x.fillText("★ Has one of their best songs +1",310,start+lines.length*42+32)}
+    x.textAlign="right";x.fillStyle="#b388ff";x.font=`800 64px ${D}`;x.fillText(total(a),1006,y+90);
+    x.fillStyle="#aaa7b8";x.font=`400 26px ${B}`;x.fillText("/55",1006,y+128);
+    CATS.forEach(([k,,max],j)=>{
+      const left=72+j*190,w=170,v=Number(a[k])||0;
+      x.textAlign="left";x.fillStyle="#aaa7b8";x.font=`600 19px ${B}`;x.fillText(SHORT[k].toUpperCase(),left,y+190);
+      x.fillStyle="#f4f3f7";x.font=`800 34px ${D}`;x.fillText(v,left,y+226);
+      const used=x.measureText(String(v)).width;
+      x.fillStyle="#aaa7b8";x.font=`400 20px ${B}`;x.fillText(max?`/${max}`:"songs",left+used+6,y+226);
+      const n=max||Math.min(Math.max(10,Math.ceil(v)),30),tw=(w-(n-1)*3)/n;
+      for(let t=0;t<n;t++){
+        const tx=left+t*(tw+3);
+        x.fillStyle="#383842";x.fillRect(tx,y+236,tw,12);
+        x.fillStyle="#b388ff";x.fillRect(tx,y+236,tw*Math.max(0,Math.min(1,v-t)),12);
+      }
+    });
+  });
+  x.textAlign="center";x.fillStyle="#f4f3f7";x.font=`800 32px ${D}`;x.fillText(view==="mine"?"HOW I SCORE":"HOW IT IS SCORED",540,1680);
+  x.fillStyle="#aaa7b8";x.font=`400 26px ${B}`;
+  x.fillText("Impact on life /10 + longest song streak (1 per song)",540,1722);
+  x.fillText("+ vibe consistency /10 + song consistency /10",540,1758);
+  x.fillText("+ goosebumps /5, +1 for one of their best songs",540,1794);
+  return c;
+}
+$("story").onclick=async()=>{
+  if(!albums.length)return;
+  $("story").disabled=true;
+  try{
+    const c=await drawStory();
+    $("storyImg").src=c.toDataURL("image/png");
+    storyBlob=await new Promise(ok=>c.toBlob(ok,"image/png"));
+    $("storySave").hidden=!downloads;
+    $("storyStatus").textContent=downloads?"Save it, then add it to your story from your photos.":"Press and hold or right-click the image to save it.";
+    $("dlg").showModal();
+  }catch(e){$("count").textContent="The story image could not be made. Try again."}
+  $("story").disabled=false;
+};
+$("storyClose").onclick=()=>$("dlg").close();
+$("storySave").onclick=async()=>{
+  try{await downloads.save({filename:"top-5-albums.png",data:storyBlob});$("storyStatus").textContent="Saved."}
+  catch(e){$("storyStatus").textContent=e&&e.code==="declined"?"Not saved.":"Could not save here. Press and hold or right-click the image instead."}
+};
+
+const sameAlbum=a=>`${a.album}|${a.artist}`.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}|]/gu,"");
+function thumb(a){
+  if(!safeCover(a.cover))return el("div","thumb");
+  const i=el("img","thumb");i.src=a.cover;i.alt="";return i;
+}
+function readList(text){
+  const d=JSON.parse(text);
+  if(!d||d.app!=="album-rankings"||!Array.isArray(d.albums))throw new Error("not a list");
+  const str=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
+  const num=(v,max)=>Math.min(max,Math.max(0,Number(v)||0));
+  const name=str(d.name,40);
+  const out=d.albums.slice(0,100).filter(a=>a&&str(a.album,150)).map(a=>({
+    album:str(a.album,150),artist:str(a.artist,100),impact:num(a.impact,10),streak:num(a.streak,100),
+    vibe:num(a.vibe,10),song:num(a.song,10),goose:num(a.goose,5),classic:a.classic===true,
+    best:str(a.best,150),worst:str(a.worst,150),note:"",
+    cover:safeCover(a.cover)&&a.cover.length<150000?a.cover:""}));
+  if(!name||!out.length)throw new Error("empty list");
+  return {name,albums:out};
+}
+/* ---------- album covers from Wikipedia's public API ---------- */
+let coverAuto=false,lookup=Promise.resolve(),lookupRun=0;
+const plain=t=>String(t).toLowerCase().normalize("NFKD").replace(/&/g,"and").replace(/[^\p{L}\p{N} ]/gu,"").replace(/\s+/g," ").trim();
+async function wikiAlbums(album,artist){
+  const q=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:`${album} ${artist} album`,
+    gsrlimit:"10",prop:"pageimages|description",piprop:"thumbnail",pithumbsize:"500",pilicense:"any",pilimit:"10"});
+  const r=await fetch("https://en.wikipedia.org/w/api.php?"+q);
+  if(!r.ok)throw new Error("lookup failed");
+  const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>a.index-b.index);
+  return pages.filter(p=>p.thumbnail&&/\b(album|EP|mixtape|soundtrack)\b/i.test(p.description||""))
+    .map(p=>({title:p.title.replace(/ \([^)]*\)$/,""),about:p.description,src:p.thumbnail.source}));
+}
+/* only fill in a cover by itself when both the title and the artist agree */
+function sureMatch(found,album,artist){
+  const words=plain(artist).split(" ").filter(w=>w.length>2&&w!=="the"&&w!=="and");
+  return found.find(f=>plain(f.title)===plain(album)&&(!words.length||words.some(w=>plain(f.about).includes(w))));
+}
+async function useCover(src){
+  const img=await new Promise((ok,no)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=no;i.src=src});
+  let data=square(img,400,.82);
+  if(data.length>90000)data=square(img,320,.7);
+  return data;
+}
+function clearFound(){lookupRun++;$("found").replaceChildren();$("findStatus").textContent="";coverAuto=false}
+function findCover(asked){
+  const album=$("album").value.trim(),artist=$("artist").value.trim();
+  if(!album||(!artist&&!asked)){if(asked)$("findStatus").textContent="Type the album name first.";return}
+  if(!asked&&cover&&!coverAuto)return; /* never replace a cover someone chose */
+  const run=++lookupRun,say=m=>{if(run===lookupRun)$("findStatus").textContent=m};
+  $("found").replaceChildren();say("Looking for the cover…");
+  if(coverAuto){showCover("");coverAuto=false}
+  lookup=(async()=>{
+    try{
+      const found=await wikiAlbums(album,artist);
+      if(run!==lookupRun)return;
+      if(!found.length){say("No cover found on Wikipedia. You can pick an image instead.");return}
+      found.slice(0,6).forEach(f=>{
+        const b=el("button","pick"),i=el("img");b.type="button";b.title=`${f.title}: ${f.about}`;
+        i.src=f.src;i.alt="";b.append(i,el("span",null,f.title));
+        b.onclick=async()=>{
+          const mineRun=++lookupRun;
+          try{const d=await useCover(f.src);if(mineRun!==lookupRun)return;showCover(d);coverAuto=false;$("coverFile").value="";$("findStatus").textContent=`Using the cover for ${f.title}.`}
+          catch(e){$("findStatus").textContent="That cover could not be loaded. Try another."}
+        };
+        $("found").append(b);
+      });
+      const best=sureMatch(found,album,artist);
+      if(best&&!cover){
+        const d=await useCover(best.src);
+        if(run!==lookupRun)return;
+        showCover(d);coverAuto=true;say("Cover added from Wikipedia. Tap another below if it is wrong.");
+      }else say("Tap the right cover below.");
+    }catch(e){say("The cover lookup did not work. Try Find cover again, or pick an image.")}
+  })();
+}
+$("findBtn").onclick=()=>findCover(true);
+$("album").addEventListener("change",()=>findCover(false));
+$("artist").addEventListener("change",()=>findCover(false));
+
+/* ---------- type-ahead for artist and album names ---------- */
+const cache=new Map();
+function cached(key,load){
+  if(!cache.has(key))cache.set(key,load().catch(e=>{cache.delete(key);throw e}));
+  return cache.get(key);
+}
+const getJson=async url=>{
+  let r=await fetch(url);
+  for(let wait=1200;r.status===503&&wait<=3600;wait+=1200){await new Promise(ok=>setTimeout(ok,wait));r=await fetch(url)} /* busy: try again */
+  if(!r.ok)throw new Error("search failed");
+  return r.json();
+};
+const mb=(kind,query,limit)=>getJson(`https://musicbrainz.org/ws/2/${kind}/?`+new URLSearchParams({query,fmt:"json",limit}));
+const mbWords=t=>t.replace(/[+\-&|!(){}\[\]^"~*?:\\\/]/g," ").split(/\s+/).filter(Boolean);
+const startsFirst=(list,typed)=>{const t=plain(typed),rank=x=>plain(x.value).startsWith(t)||plain(x.value).replace(/^the /,"").startsWith(t)?0:1;return [...list].sort((a,b)=>rank(a)-rank(b))};
+const unique=list=>{const seen=new Set();return list.filter(x=>{const k=plain(x.value)+"|"+plain(x.sub||"");if(seen.has(k))return false;seen.add(k);return true})};
+
+const BANK="Kanye West|Kendrick Lamar|Drake|Taylor Swift|The Weeknd|Travis Scott|Tyler, The Creator|Frank Ocean|Playboi Carti|Future|J. Cole|Eminem|Jay-Z|Nas|The Notorious B.I.G.|2Pac|Outkast|A Tribe Called Quest|Wu-Tang Clan|MF DOOM|Madvillain|Madlib|JPEGMAFIA|Danny Brown|Death Grips|Kid Cudi|A$AP Rocky|Mac Miller|Lil Uzi Vert|Lil Wayne|Lil Baby|21 Savage|Metro Boomin|Don Toliver|Gunna|Young Thug|Juice WRLD|XXXTENTACION|Ski Mask the Slump God|Denzel Curry|Earl Sweatshirt|Vince Staples|Freddie Gibbs|Westside Gunn|Conway the Machine|Griselda|Pusha T|Clipse|Kids See Ghosts|Childish Gambino|BROCKHAMPTON|Joey Bada$$|ScHoolboy Q|Baby Keem|Yeat|Ken Carson|Destroy Lonely|Chief Keef|Polo G|Lil Durk|Pop Smoke|Central Cee|Little Simz|Doechii|Nicki Minaj|Cardi B|Megan Thee Stallion|Doja Cat|Post Malone|Mos Def|Talib Kweli|Common|Lauryn Hill|Fugees|N.W.A|Dr. Dre|Snoop Dogg|Ice Cube|Run the Jewels|Beastie Boys|Public Enemy|Gorillaz|Big L|Gang Starr|De La Soul|Cypress Hill|DMX|50 Cent|T.I.|Rick Ross|Big Sean|2 Chainz|Logic|NF|Jack Harlow|SZA|The Internet|Steve Lacy|Daniel Caesar|Brent Faiyaz|Summer Walker|Blood Orange|Solange|Beyonce|Rihanna|Usher|Chris Brown|Bryson Tiller|PARTYNEXTDOOR|Erykah Badu|D'Angelo|Amy Winehouse|Prince|Michael Jackson|Stevie Wonder|Marvin Gaye|Bruno Mars|Silk Sonic|Anderson .Paak|Billie Eilish|Olivia Rodrigo|Lana Del Rey|Lorde|Ariana Grande|Harry Styles|Dua Lipa|Sabrina Carpenter|Chappell Roan|Charli xcx|Ed Sheeran|Adele|Justin Bieber|Lady Gaga|Madonna|Britney Spears|Tate McRae|Gracie Abrams|Conan Gray|Clairo|Laufey|beabadoobee|Phoebe Bridgers|boygenius|Mitski|Japanese Breakfast|Soccer Mommy|Snail Mail|Big Thief|Fiona Apple|Bjork|Kate Bush|Joni Mitchell|Fleetwood Mac|The Beatles|The Rolling Stones|Led Zeppelin|Pink Floyd|Queen|David Bowie|The Who|The Doors|Jimi Hendrix|Bob Dylan|Neil Young|The Beach Boys|The Velvet Underground|The Kinks|Eagles|AC/DC|Black Sabbath|Metallica|Megadeth|Slayer|Iron Maiden|Judas Priest|Pantera|Slipknot|Korn|Deftones|System of a Down|Tool|Rage Against the Machine|Linkin Park|Limp Bizkit|Evanescence|Avenged Sevenfold|Nirvana|Pearl Jam|Soundgarden|Alice in Chains|Stone Temple Pilots|Foo Fighters|Red Hot Chili Peppers|Weezer|The Smashing Pumpkins|Radiohead|Oasis|Blur|Pulp|The Cure|The Smiths|Joy Division|New Order|Depeche Mode|Talking Heads|Pixies|Sonic Youth|Dinosaur Jr.|Pavement|Built to Spill|Modest Mouse|The Strokes|Arctic Monkeys|The White Stripes|Interpol|Yeah Yeah Yeahs|Arcade Fire|Vampire Weekend|The Killers|Franz Ferdinand|Bloc Party|The Libertines|Tame Impala|MGMT|The 1975|Cage the Elephant|Mac DeMarco|Alex G|Car Seat Headrest|TV Girl|Cigarettes After Sex|Beach House|Slowdive|My Bloody Valentine|Cocteau Twins|Mazzy Star|Duster|Have a Nice Life|Sufjan Stevens|Elliott Smith|Jeff Buckley|Bon Iver|Fleet Foxes|The National|Neutral Milk Hotel|The Microphones|Black Country, New Road|black midi|King Krule|Wet Leg|Turnstile|Jawbreaker|Green Day|Blink-182|The Offspring|NOFX|Bad Religion|Rancid|Descendents|Black Flag|Minor Threat|Misfits|Ramones|The Clash|Sex Pistols|Dead Kennedys|Bad Brains|Fugazi|Refused|At the Drive-In|Sunny Day Real Estate|American Football|Mineral|The Get Up Kids|Jimmy Eat World|Brand New|Taking Back Sunday|Thursday|My Chemical Romance|Fall Out Boy|Paramore|Panic! at the Disco|Pierce the Veil|Sleeping With Sirens|Mayday Parade|The Story So Far|Title Fight|Citizen|Basement|Modern Baseball|The Front Bottoms|Joyce Manor|Mom Jeans|Hot Mulligan|Knocked Loose|Bring Me the Horizon|Bad Omens|Sleep Token|Daft Punk|Aphex Twin|Boards of Canada|Radiohead|The Prodigy|Justice|LCD Soundsystem|Massive Attack|Portishead|DJ Shadow|The Avalanches|Flying Lotus|Thundercat|Miles Davis|John Coltrane|Bad Bunny|Peso Pluma|Rauw Alejandro|Karol G|Kali Uchis|The Marias|Mana|Soda Stereo|Caifanes|Zach Bryan|Noah Kahan|Morgan Wallen|Johnny Cash|Hozier|Coldplay|U2|The Police|R.E.M.|Yin Yin".split("|");
+const wordStarts=(name,t)=>{const n=plain(name);return n.startsWith(t)||(" "+n).includes(" "+t)};
+async function artistNames(typed){
+  const t=plain(typed);if(!t)return [];
+  /* artists already on the site, then the built-in list; MusicBrainz for anyone else */
+  const known=[...BANK,...all.map(a=>a.artist)].filter(n=>wordStarts(n,t)).map(value=>({value}));
+  if(known.length)return unique(startsFirst(known,typed));
+  const words=mbWords(typed);if(!words.length)return [];
+  return cached("artist:"+t,async()=>unique(startsFirst((await mb("artist",`artist:(${words.join(" AND ")}*)`,10)).artists.map(a=>({value:a.name})),typed)));
+}
+/* studio albums, EPs and mixtapes; the most re-released come first */
+function releases(query){
+  return cached("rg:"+query,async()=>{
+    const d=await mb("release-group",query+" AND primarytype:(album OR ep)",100);
+    return unique(d["release-groups"]
+      .filter(g=>(g["secondary-types"]||[]).every(t=>t==="Mixtape/Street"||t==="Soundtrack"))
+      .sort((a,b)=>(b.count||0)-(a.count||0))
+      .map(g=>({value:g.title.replace(/’/g,"'"),sub:(g["artist-credit"]||[]).map(c=>c.name+(c.joinphrase||"")).join("")})));
+  });
+}
+async function albumNames(typed){
+  const artist=$("artist").value.trim(),t=plain(typed);
+  if(artist.length>2){
+    const first=artist.split(/,| & | and /i)[0].replace(/["\\]/g," ").trim();
+    const own=await releases(`artist:"${first}"`);
+    const hits=own.filter(x=>!t||plain(x.value).includes(t));
+    if(hits.length)return startsFirst(hits,typed);
+  }
+  const words=mbWords(typed);
+  if(t.length<2||!words.length)return [];
+  return startsFirst(await releases(`releasegroup:(${words.join(" AND ")}*)`),typed);
+}
+
+function suggest(input,minimum,search,chosen){
+  const box=el("div","suggest");box.id=input.id+"Suggest";box.setAttribute("role","listbox");box.hidden=true;
+  input.after(box);input.setAttribute("aria-controls",box.id);
+  let timer=0,run=0,items=[],at=-1;
+  const close=()=>{run++;clearTimeout(timer);box.hidden=true;items=[];at=-1};
+  const mark=()=>[...box.children].forEach((c,i)=>c.setAttribute("aria-selected",String(i===at)));
+  function pickItem(item){
+    close();input.value=item.value;chosen?.(item);
+    input.dispatchEvent(new Event("change",{bubbles:true}));preview();
+  }
+  function ask(){
+    clearTimeout(timer);const mine_=++run,typed=input.value.trim();
+    if(typed.length<minimum(input)){box.hidden=true;items=[];return}
+    timer=setTimeout(async()=>{
+      const waiting=setTimeout(()=>{if(mine_===run&&document.activeElement===input){items=[];at=-1;box.replaceChildren(el("div",null,"Searching…"));box.hidden=false}},400);
+      let found;try{found=(await search(typed)).slice(0,7)}catch(e){found=[]}
+      clearTimeout(waiting);
+      if(mine_!==run||document.activeElement!==input)return;
+      items=found;box.replaceChildren();
+      items.forEach(item=>{
+        const o=el("div",null,item.value);o.setAttribute("role","option");
+        if(item.sub)o.append(el("small",null,item.sub));
+        o.addEventListener("mousedown",e=>e.preventDefault());
+        o.addEventListener("click",e=>{e.preventDefault();pickItem(item)});
+        box.append(o);
+      });
+      at=items.length&&typed&&plain(items[0].value).replace(/^the /,"").startsWith(plain(typed).replace(/^the /,""))?0:-1;
+      mark();box.hidden=!items.length;
+    },350);
+  }
+  input.addEventListener("input",ask);
+  input.addEventListener("focus",()=>{if(!input.value)ask()});
+  input.addEventListener("blur",close);
+  input.addEventListener("keydown",e=>{
+    if(box.hidden)return;
+    if(!items.length){if(e.key==="Escape")close();return}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();at=(at+(e.key==="ArrowDown"?1:items.length)+(at<0&&e.key==="ArrowUp"?1:0))%items.length;mark()}
+    else if(e.key==="Enter"&&at>=0){e.preventDefault();pickItem(items[at])}
+    else if(e.key==="Tab"&&at>=0&&input.value.trim())pickItem(items[at]);
+    else if(e.key==="Escape"){e.preventDefault();close()}
+  });
+}
+suggest($("artist"),()=>2,artistNames);
+suggest($("album"),()=>$("artist").value.trim().length>2?0:2,albumNames,item=>{if(!$("artist").value.trim()&&item.sub)$("artist").value=item.sub});
+
+/* ---------- "no skips": the streak is the whole track list ---------- */
+let trackLookup=Promise.resolve(),trackRun=0,streakBefore="";
+/* track count of the original release, so bonus editions do not inflate it */
+async function trackCount(album,artist){
+  const clean=t=>t.replace(/["\\]/g," ").trim(),first=clean(artist.split(/,| & | and /i)[0]);
+  const d=await mb("release",`release:"${clean(album)}" AND artist:"${first}" AND status:official`,100);
+  const same=d.releases.filter(r=>plain(r.title)===plain(album)&&r["track-count"]);
+  if(!same.length)return 0;
+  const years=same.map(r=>(r.date||"").slice(0,4)).filter(Boolean).sort();
+  const originals=years.length?same.filter(r=>(r.date||"").startsWith(years[0])):same;
+  const tally=new Map();originals.forEach(r=>tally.set(r["track-count"],(tally.get(r["track-count"])||0)+1));
+  return [...tally].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];
+}
+function fillTracks(){
+  const album=$("album").value.trim(),artist=$("artist").value.trim(),say=m=>$("noSkipsStatus").textContent=m;
+  const run=++trackRun;
+  if(!album||!artist){say("Type the album and artist to count the tracks, or enter the number yourself.");return}
+  say("Counting the tracks…");
+  const typedBefore=$("streak").value;
+  trackLookup=(async()=>{
+    let n=0,busy=false;try{n=await cached(`tracks:${plain(album)}|${plain(artist)}`,()=>trackCount(album,artist))}catch(e){busy=true}
+    if(run!==trackRun||!$("noSkips").checked)return;
+    if($("streak").value!==typedBefore){say("");return} /* keep a number typed meanwhile */
+    if(!n){say(busy?"The music database is busy. Untick and tick No skips to retry, or enter the number yourself.":"Could not find the track list. Enter the number of songs yourself.");return}
+    $("streak").value=Math.min(n,100);preview();say(`${n} tracks. Change the number if your edition differs.`);
+  })();
+}
+function clearTracks(){trackRun++;streakBefore="";$("noSkipsStatus").textContent=""}
+$("noSkips").addEventListener("change",()=>{
+  if($("noSkips").checked){streakBefore=$("streak").value;fillTracks()}
+  else{trackRun++;$("streak").value=streakBefore;$("noSkipsStatus").textContent="";preview()}
+});
+["album","artist"].forEach(id=>$(id).addEventListener("change",()=>{if($("noSkips").checked)fillTracks()}));
+
+/* ---------- accounts, pages, compare ---------- */
+let sb=null,me=null,profiles=[],all=[],view="mine",loaded=false,comments=[],commentsFailed=false,commentOn=null,isAdmin=false;
+
+const mine=()=>me?all.filter(a=>a.user_id===me.id):[];
+const myProfile=()=>me&&profiles.find(p=>p.id===me.id);
+function lists(){
+  return profiles.map(p=>{
+    const own=me&&p.id===me.id;
+    return {key:own?"mine":p.id,id:p.id,label:own?"My list":`${p.name}'s list`,who:p.name,albums:all.filter(a=>a.user_id===p.id)};
+  });
+}
+function page(){
+  const h=location.hash.slice(1);
+  if(h==="me"||h==="scoring")return h;
+  if(h==="compare")return "scoring";
+  if(h.startsWith("list-"))return h;
+  return "home";
+}
+
+function render(){
+  const at=page(),signedIn=!!me,named=!!myProfile();
+  document.querySelectorAll(".site-nav a").forEach(a=>a.setAttribute("aria-current",a.hash==="#"+at||(at==="home"&&a.hash==="#home")?"page":"false"));
+  $("navMe").textContent=signedIn?"My account":"Sign up / Sign in";
+  const show={home:at==="home",list:false,scoring:at==="scoring",form:(at==="me"&&named)||(isAdmin&&!!editing&&at.startsWith("list-")),auth:at==="me"&&!signedIn,
+    nameBox:at==="me"&&signedIn,tools:at==="me"&&named,story:false};
+  let title="Album Rankings",sub="";
+  if(!loaded){sub=$("count").textContent}
+  else if(at==="home"){const n=lists().filter(l=>l.albums.length).length;sub=n?`${n} list${n>1?"s":""}. Pick one to see all of it.`:"No lists yet. Make the first one."}
+  else if(at==="scoring"){title="Scoring system";sub="What each score means"}
+  else if(at==="me"){title=signedIn?"My account":"Join in";sub=signedIn?(named?`${mine().length} album${mine().length===1?"":"s"} on your list`:"Choose the name people will see."):"Make an account to add your own list."}
+  const target=at.startsWith("list-")?lists().find(l=>l.id===at.slice(5)):null;
+  if(target){title=`${target.who}'s list`;view=target.key;albums=target.albums;show.list=true}
+  else if(at.startsWith("list-")&&loaded){sub="That list was not found."}
+  else if(at==="me"&&named){view="mine";albums=mine();show.list=true}
+  else albums=[];
+  show.story=show.list&&albums.length>0;
+  $("title").textContent=title;
+  $("home").hidden=!show.home;$("list").hidden=!show.list;$("guide").hidden=!show.scoring;
+  $("form").hidden=!show.form;$("auth").hidden=!show.auth;$("nameBox").hidden=!show.nameBox;
+  $("tools").hidden=!show.tools;$("story").hidden=!show.story;
+  if(show.list)renderList(!(at==="me"||(isAdmin&&target)));
+  $("count").textContent=target?`${albums.length} album${albums.length===1?"":"s"}, ranked best to worst`:sub;
+  if(show.home)renderHome();
+  renderComments(target?target.id:at==="me"&&named?me.id:null);
+  if(show.nameBox&&document.activeElement!==$("myName"))$("myName").value=myProfile()?.name||$("myName").value;
+}
+
+/* initial in a coloured circle; the colour follows the name */
+function avatar(name){
+  const a=el("span","avatar",Array.from(String(name).trim())[0]||"?");
+  if([...String(name)].reduce((n,c)=>n+c.codePointAt(0),0)%2)a.classList.add("alt");
+  a.setAttribute("aria-hidden","true");return a;
+}
+function renderHome(){
+  const box=$("home");box.replaceChildren();
+  lists().filter(l=>l.albums.length).sort((a,b)=>a.who.localeCompare(b.who)).forEach(l=>{
+    const card=el("a","card listcard");card.href="#list-"+l.id;
+    const head=el("div","listhead"),titles=el("div"),said=comments.filter(c=>c.list_owner===l.id).length;
+    titles.append(el("h2",null,`${l.who}'s list`),el("small",null,`${l.albums.length} album${l.albums.length===1?"":"s"}${commentsFailed?"":` · ${said} comment${said===1?"":"s"}`}`));
+    head.append(avatar(l.who),titles);card.append(head);
+    [...l.albums].sort((a,b)=>total(b)-total(a)||a.album.localeCompare(b.album)).slice(0,5).forEach((a,i)=>{
+      const row=el("div","mini"),mid=el("div");
+      mid.append(el("div","name",a.album),el("div","muted",a.artist));
+      const art=thumb(a);
+      if(a.no_skips){art.classList.add("noskips");mid.firstChild.append(el("span","badge","No skips"))}
+      row.append(el("div","rank",i+1),art,mid,el("div","score",total(a)));card.append(row);
+    });
+    card.append(el("span","gap",`See all ${l.albums.length}`));
+    box.append(card);
+  });
+}
+
+function renderComments(owner){
+  $("comments").hidden=!owner;
+  if(owner!==commentOn){commentOn=owner;$("commentText").value="";$("commentStatus").textContent=""}
+  if(!owner)return;
+  const canPost=!!myProfile();
+  $("commentText").hidden=$("commentPost").hidden=!canPost;$("commentHint").hidden=canPost;
+  const box=$("commentList");box.replaceChildren();
+  const here=comments.filter(c=>c.list_owner===owner).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  if(!here.length)box.append(el("p","muted",commentsFailed?"Comments could not load. Reload to try again.":"No comments yet."));
+  here.forEach(c=>{
+    const item=el("div","comment"),who=el("div","who");
+    const author=profiles.find(p=>p.id===c.author)?.name||"Someone";
+    who.append(el("strong",null,author),
+      el("small",null,new Date(c.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})));
+    if(me&&(me.id===c.author||me.id===owner)){
+      const del=el("button",null,"Delete");del.type="button";
+      del.onclick=async()=>{
+        if(del.dataset.armed!=="1"){del.dataset.armed="1";del.textContent="Click again to delete";return}
+        del.disabled=true;
+        try{check(await sb.from("comments").delete().eq("id",c.id).select("id"));await loadComments()}
+        catch(e){del.disabled=false;del.textContent="Could not delete"}
+      };
+      who.append(del);
+    }
+    item.append(avatar(author),who,el("p",null,c.body));box.append(item);
+  });
+}
+async function loadComments(){
+  const [p,c]=await Promise.all([sb.from("profiles").select("id,name"),sb.from("comments").select("*")]);
+  commentsFailed=!!(p.error||c.error);
+  if(!commentsFailed){profiles=p.data;comments=c.data}
+  render();
+}
+$("commentPost").onclick=async()=>{
+  const body=$("commentText").value.trim(),owner=commentOn;
+  if(!body){$("commentStatus").textContent="Write something first.";return}
+  $("commentPost").disabled=true;$("commentStatus").textContent="Posting…";
+  try{
+    check(await sb.from("comments").insert({list_owner:owner,author:me.id,body}).select("id"));
+    $("commentText").value="";$("commentStatus").textContent="";await loadComments();
+  }catch(e){$("commentStatus").textContent="Your comment could not be posted. Try again."}
+  $("commentPost").disabled=false;
+};
+
+async function reload(){
+  const [p,a]=await Promise.all([sb.from("profiles").select("id,name"),sb.from("albums").select("*")]);
+  if(p.error||a.error)throw p.error||a.error;
+  profiles=p.data;all=a.data;loaded=true;
+  const adm=me?await sb.from("admins").select("user_id").eq("user_id",me.id):null;
+  isAdmin=!!adm?.data?.length;
+  const c=await sb.from("comments").select("*");
+  commentsFailed=!!c.error;comments=c.data||[];
+  render();
+}
+const check=r=>{if(r.error)throw r.error;if(r.data&&!r.data.length)throw new Error("nothing changed")};
+const col={doc:id=>({
+  set:async v=>{check(all.some(a=>a.id===id)?await sb.from("albums").update(v).eq("id",id).select("id"):await sb.from("albums").insert({...v,user_id:me.id}).select("id"));await reload()},
+  update:async v=>{check(await sb.from("albums").update(v).eq("id",id).select("id"));await reload()},
+  delete:async()=>{check(await sb.from("albums").delete().eq("id",id).select("id"));await reload()}})};
+
+async function saveName(name){
+  const r=await sb.from("profiles").upsert({id:me.id,name}).select("id");
+  if(r.error)throw new Error(r.error.code==="23505"?"Someone already uses that name. Try another.":"Your name could not be saved. Try again.");
+}
+let joining=false;
+$("auth").onsubmit=async e=>{
+  e.preventDefault();
+  const say=m=>$("authStatus").textContent=m;
+  const email=$("email").value.trim(),password=$("password").value,name=$("joinName").value.trim();
+  joining=e.submitter?.id!=="signin";
+  if(joining&&!name){say("Type your name so people know whose list it is.");return}
+  say(joining?"Making your account…":"Signing in…");
+  try{
+    const r=joining?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+    if(r.error){say(r.error.message);return}
+    if(!r.data.session){say("Check your email to confirm your account, then sign in.");return}
+    me=r.data.session.user;
+    if(joining){$("myName").value=name;await saveName(name)}
+    say("");$("password").value="";await reload();
+  }catch(err){say(err.message||"Something went wrong. Try again.");render()}
+};
+$("nameBox").onsubmit=async e=>{
+  e.preventDefault();
+  const name=$("myName").value.trim();
+  if(!name){$("nameStatus").textContent="Type a name first.";return}
+  try{await saveName(name);await reload();$("nameStatus").textContent="Name saved."}
+  catch(err){$("nameStatus").textContent=err.message}
+};
+$("signOut").onclick=async()=>{await sb.auth.signOut();me=null;isAdmin=false;reset();$("myName").value="";render()};
+$("importFile").onchange=async()=>{
+  const f=$("importFile").files[0];if(!f)return;
+  const say=m=>$("importStatus").textContent=m;
+  try{
+    const have=new Set(mine().map(sameAlbum));
+    const add=readList(await f.text()).albums.filter(a=>!have.has(sameAlbum(a))).map(a=>({...a,artist:a.artist||"Unknown",user_id:me.id}));
+    if(add.length){say("Importing…");check(await sb.from("albums").insert(add).select("id"));await reload()}
+    say(add.length?`Imported ${add.length} album${add.length>1?"s":""}.`:"Those albums are already on your list.");
+  }catch(e){say("That file could not be imported.")}
+  $("importFile").value="";
+};
+
+addEventListener("hashchange",()=>{if(editing)reset();render();scrollTo(0,0);if(loaded&&!$("comments").hidden)loadComments()});
+(async()=>{
+  const c=window.CONFIG||{};
+  if(!c.url||!c.key||!window.supabase){
+    $("count").textContent=window.supabase?"This site is not connected to its database yet. Fill in config.js.":"The page could not finish loading. Check your connection and reload.";
+    return;
+  }
+  sb=window.supabase.createClient(c.url,c.key);
+  try{
+    me=(await sb.auth.getSession()).data.session?.user||null;
+    await reload();$("save").disabled=false;
+  }catch(e){$("count").textContent="The lists could not load. Reload to try again."}
+})();
+</script>
+<script src="prox.js?v=34"></script>
+<script src="liquid-glass.js?v=34"></script>
+<script src="glass.js?v=34"></script>
+<script src="covers/list.js"></script>
+<script src="funnel.js?v=34"></script>
+</body>
+</html>

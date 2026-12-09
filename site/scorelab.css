@@ -1,0 +1,22 @@
+/* interactive score calculator on the Scoring system page */
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:center;padding:clamp(22px,4vw,48px);border-radius:32px;border:1px solid var(--line);box-shadow:0 40px 90px -50px #6d35d966}
+.sliders{display:flex;flex-direction:column;gap:20px}
+.sliders label{display:grid;grid-template-columns:1fr auto;align-items:end;gap:4px 16px;font-weight:600}
+.sliders small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.sliders output{font:800 26px/1.2 var(--font-display);font-variant-numeric:tabular-nums}
+.sliders input[type=range]{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--accent);cursor:pointer}
+.sliders .bonus{grid-template-columns:auto 1fr;align-items:center;font-weight:500}
+.bonus input{width:20px;height:20px;accent-color:var(--accent)}
+.dial{--p:.7;justify-self:center;width:min(100%,360px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative}
+.dial::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(#a855f7,#e83fbf,#4c7dff,#a855f7);
+  -webkit-mask:radial-gradient(closest-side,transparent 81%,#000 82%),conic-gradient(#000 calc(var(--p) * 360deg),#0002 0);-webkit-mask-composite:source-in;
+          mask:radial-gradient(closest-side,transparent 81%,#000 82%),conic-gradient(#000 calc(var(--p) * 360deg),#0002 0);mask-composite:intersect}
+.dial div{text-align:center}
+.dial b{display:block;font:800 clamp(80px,10vw,132px)/1 var(--font-display);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.dial span{color:var(--muted)}
+
+#guide .lab{margin-bottom:32px;padding:24px;gap:24px}
+#guide .dial{max-width:240px}
+#guide .dial b{font-size:76px}
+@media (max-width:880px){.lab{grid-template-columns:minmax(0,1fr)}.dial{order:-1}}
